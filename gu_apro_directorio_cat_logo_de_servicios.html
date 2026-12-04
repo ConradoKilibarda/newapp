@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GuíaPro — Servicios y Profesionales al Instante</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome para íconos limpios -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            whatsapp: '#25D366',
+            whatsappDark: '#1EBE5D',
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#4F46E5',
+              600: '#4338CA',
+              700: '#3730A3',
+              900: '#1E1B4B',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Toast / Notificación flotante (sin alert()) -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2.5 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-2xl shadow-xl transition-all duration-300 max-w-[90vw]">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toast-msg">Acción completada</span>
+  </div>
+
+  <!-- CABECERA STICKY ESTILO MERCADO LIBRE / CATÁLOGO RÁPIDO -->
+  <header class="sticky top-0 z-30 bg-brand-600 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 pt-3 pb-3">
+      <!-- Fila superior: Logo + Botón Publicarme -->
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2 cursor-pointer" onclick="resetFiltros()">
+          <div class="w-9 h-9 rounded-xl bg-white text-brand-600 flex items-center justify-center font-extrabold text-lg shadow-sm">
+            G
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-lg tracking-tight leading-none">GuíaPro</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-900 px-1.5 py-0.5 rounded-md">MVP</span>
+            </div>
+            <p class="text-[11px] text-indigo-100 leading-tight">Contacto directo • Cero fricción</p>
+          </div>
+        </div>
+
+        <button
+          onclick="abrirModalRegistro()"
+          class="bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer"
+        >
+          <i class="fa-solid fa-plus"></i>
+          <span>Publicarme</span>
+        </button>
+      </div>
+
+      <!-- Barra de Búsqueda Instantánea -->
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Buscar plomero, aire, flete, pérdida de agua..."
+          class="w-full bg-white text-slate-900 placeholder-slate-400 text-sm sm:text-base pl-10 pr-10 py-2.5 sm:py-3 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+          oninput="aplicarFiltros()"
+        />
+        <button
+          id="clearSearchBtn"
+          onclick="limpiarBusqueda()"
+          class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+          aria-label="Limpiar búsqueda"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Categorías (Pills horizontales desplazables) -->
+    <div class="bg-white text-slate-700 border-b border-slate-200">
+      <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar" id="categoriasContainer">
+        <!-- Renderizado dinámico por JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 pt-3 pb-24">
+
+    <!-- Controles secundarios: Tipo, Ubicación y Ordenamiento tipo Mercado Libre -->
+    <section class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 mb-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <!-- Filtro Tipo (Particular / Empresa) -->
+        <div>
+          <label for="filtroTipo" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Perfil</label>
+          <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl text-xs font-semibold" id="tipoButtons">
+            <button type="button" data-tipo="Todos" onclick="setTipo('Todos')" class="tipo-btn py-1.5 rounded-lg bg-white text-brand-600 shadow-sm transition">Todos</button>
+            <button type="button" data-tipo="particular" onclick="setTipo('particular')" class="tipo-btn py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Particular</button>
+            <button type="button" data-tipo="empresa" onclick="setTipo('empresa')" class="tipo-btn py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Empresa</button>
+          </div>
+        </div>
+
+        <!-- Filtro Ubicación -->
+        <div>
+          <label for="filtroUbicacion" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Zona / Ubicación</label>
+          <div class="relative">
+            <i class="fa-solid fa-location-dot absolute left-3 top-1/2 -translate-y-1/2 text-brand-500 text-xs"></i>
+            <select
+              id="filtroUbicacion"
+              onchange="aplicarFiltros()"
+              class="w-full appearance-none bg-slate-100 text-slate-800 text-xs sm:text-sm font-medium pl-8 pr-8 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+            >
+              <option value="Todas">Todas las zonas</option>
+              <option value="Centro">Centro</option>
+              <option value="Candioti">Candioti</option>
+              <option value="Guadalupe">Guadalupe</option>
+              <option value="Norte">Zona Norte</option>
+              <option value="Sur">Zona Sur</option>
+            </select>
+            <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+          </div>
+        </div>
+
+        <!-- Ordenamiento estilo Mercado Libre -->
+        <div>
+          <label for="ordenarPor" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Ordenar por</label>
+          <div class="relative">
+            <i class="fa-solid fa-arrow-down-wide-short absolute left-3 top-1/2 -translate-y-1/2 text-brand-500 text-xs"></i>
+            <select
+              id="ordenarPor"
+              onchange="aplicarFiltros()"
+              class="w-full appearance-none bg-slate-100 text-slate-800 text-xs sm:text-sm font-medium pl-8 pr-8 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+            >
+              <option value="mas_elegidos">Más elegidos / Destacados</option>
+              <option value="mejor_calificacion">Mejor calificación</option>
+              <option value="dni_verificado">DNI Verificado primero</option>
+            </select>
+            <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contador de resultados y filtros activos -->
+    <div class="flex items-center justify-between mb-3 px-1">
+      <p class="text-xs sm:text-sm text-slate-600">
+        Mostrando <span id="resultadosCount" class="font-bold text-slate-900">0</span> profesionales y empresas
+      </p>
+      <button
+        id="resetBtn"
+        onclick="resetFiltros()"
+        class="hidden text-xs font-semibold text-brand-600 hover:underline"
+      >
+        Limpiar filtros
+      </button>
+    </div>
+
+    <!-- LISTADO DE TARJETAS TIPO CATÁLOGO -->
+    <section id="listaProveedores" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      <!-- Tarjetas renderizadas dinámicamente -->
+    </section>
+
+    <!-- Estado vacío si no hay coincidencias -->
+    <div id="emptyState" class="hidden bg-white rounded-2xl p-8 text-center border border-slate-200 shadow-sm mt-2">
+      <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+        <i class="fa-solid fa-magnifying-glass"></i>
+      </div>
+      <h3 class="font-bold text-slate-800 text-base mb-1">No encontramos resultados exactos</h3>
+      <p class="text-xs sm:text-sm text-slate-500 mb-4">Probá buscando con otras palabras (ej. "plomero", "aire", "flete") o quitá los filtros de zona.</p>
+      <button onclick="resetFiltros()" class="bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">
+        Ver todos los servicios
+      </button>
+    </div>
+
+  </main>
+
+  <!-- MODAL 1: FICHA DETALLADA DEL TRABAJADOR / EMPRESA -->
+  <div id="modalDetalle" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div class="min-h-screen sm:min-h-0 sm:my-8 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
+        <!-- Header del Modal -->
+        <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-slate-100 px-4 py-3 flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-600" id="detalleRubroBadge">Rubro</span>
+          <button onclick="cerrarModalDetalle()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Contenido dinámico del perfil -->
+        <div id="detalleContenido" class="p-4 sm:p-6 max-h-[82vh] overflow-y-auto space-y-6">
+          <!-- Se completa por JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: FORMULARIO "+ PUBLICARME" (ALTA DE NUEVO TRABAJADOR O EMPRESA) -->
+  <div id="modalRegistro" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div class="min-h-screen sm:min-h-0 sm:my-8 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+        <div class="bg-brand-600 text-white px-5 py-4 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-lg leading-tight">Sumate a GuíaPro</h2>
+            <p class="text-xs text-indigo-100">Publicá tu perfil gratis y recibí consultas directo por WhatsApp</p>
+          </div>
+          <button onclick="cerrarModalRegistro()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <form id="formRegistro" onsubmit="guardarNuevoProveedor(event)" class="p-5 max-h-[80vh] overflow-y-auto space-y-4">
+          <!-- Tipo de perfil -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">¿Sos trabajador particular o empresa? *</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="regTipo" value="particular" checked class="peer sr-only" />
+                <div class="text-center py-2.5 px-3 rounded-xl border border-slate-200 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-700 font-semibold text-sm transition">
+                  <i class="fa-solid fa-user-gear mr-1"></i> Particular
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="regTipo" value="empresa" class="peer sr-only" />
+                <div class="text-center py-2.5 px-3 rounded-xl border border-slate-200 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-700 font-semibold text-sm transition">
+                  <i class="fa-solid fa-building mr-1"></i> Empresa
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Nombre comercial -->
+          <div>
+            <label for="regNombre" class="block text-xs font-bold text-slate-700 mb-1">Nombre completo o Nombre de la Empresa *</label>
+            <input id="regNombre" type="text" required placeholder="Ej. Martín Gómez o Climatización Litoral" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+
+          <!-- Rubro y Ubicación -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="regCategoria" class="block text-xs font-bold text-slate-700 mb-1">Rubro principal *</label>
+              <select id="regCategoria" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="Plomería">Plomería</option>
+                <option value="Electricidad">Electricidad</option>
+                <option value="Aire Acondicionado">Aire Acondicionado</option>
+                <option value="Gasista">Gasista</option>
+                <option value="Fletes">Fletes</option>
+                <option value="Albañilería">Albañilería</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="regUbicacion" class="block text-xs font-bold text-slate-700 mb-1">Zona / Ubicación *</label>
+              <select id="regUbicacion" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="Centro">Centro</option>
+                <option value="Candioti">Candioti</option>
+                <option value="Guadalupe">Guadalupe</option>
+                <option value="Norte">Zona Norte</option>
+                <option value="Sur">Zona Sur</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Teléfono WhatsApp -->
+          <div>
+            <label for="regTelefono" class="block text-xs font-bold text-slate-700 mb-1">Teléfono / WhatsApp (con código de área) *</label>
+            <input id="regTelefono" type="tel" required placeholder="Ej. 5493425123456" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <p class="text-[11px] text-slate-400 mt-1">Se usará para que los clientes te escriban directo sin intermediarios.</p>
+          </div>
+
+          <!-- Verificación DNI (privado, nunca se publica el número) -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <label for="regDni" class="block text-xs font-bold text-slate-700 mb-1">
+              <i class="fa-solid fa-shield-halved text-brand-600 mr-1"></i> DNI del titular (Verificación interna)
+            </label>
+            <input id="regDni" type="text" inputmode="numeric" placeholder="Opcional: ingresá tu DNI para obtener el sello verificado" class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <p class="text-[11px] text-slate-500 mt-1">Por privacidad, <strong>tu número de DNI nunca se muestra al público</strong>; solo activa la insignia de identidad verificada.</p>
+          </div>
+
+          <!-- Descripción corta / palabras clave -->
+          <div>
+            <label for="regDescripcion" class="block text-xs font-bold text-slate-700 mb-1">Servicios que realizás *</label>
+            <textarea id="regDescripcion" rows="2" required placeholder="Ej. Destapaciones, pérdidas de agua, colocación de termotanques y grifería. Urgencias 24hs." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+          </div>
+
+          <!-- Imagen Principal (URL o Selección rápida) -->
+          <div>
+            <label for="regImagen" class="block text-xs font-bold text-slate-700 mb-1">Imagen principal (Foto de perfil o logo)</label>
+            <input id="regImagen" type="url" placeholder="https://... (dejar vacío para usar imagen por defecto)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+
+          <!-- Trabajo realizado opcional (Foto o Video) -->
+          <div class="border-t border-slate-100 pt-3">
+            <p class="text-xs font-bold text-slate-700 mb-2">Opcional: Agregá un trabajo realizado (Foto o Video)</p>
+            <div class="grid grid-cols-3 gap-2 mb-2">
+              <select id="regTrabajoTipo" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium">
+                <option value="foto">Foto</option>
+                <option value="video">Video MP4</option>
+              </select>
+              <input id="regTrabajoTitulo" type="text" placeholder="Título del trabajo" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <input id="regTrabajoUrl" type="url" placeholder="URL de la foto o video (ej. https://...)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs" />
+          </div>
+
+          <!-- Nota arquitectura relacional -->
+          <div class="bg-brand-50 border border-brand-100 rounded-xl p-3 text-[11px] text-brand-900">
+            <i class="fa-solid fa-database mr-1 text-brand-600"></i>
+            <strong>Listo para escalar:</strong> Este perfil se guarda en memoria local con estructura relacional (<code>proveedores</code>, <code>trabajos_realizados</code>, <code>calificaciones</code>) lista para conectar a Supabase/PostgreSQL.
+          </div>
+
+          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow-md transition cursor-pointer">
+            Publicar mi perfil ahora
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATOS SEMILLA (COMPATIBLES CON ESQUEMA RELACIONAL SUPABASE/POSTGRESQL)
+    // =========================================================================
+    const CATEGORIAS = [
+      { id: 'Todos', nombre: 'Todos', icono: 'fa-border-all' },
+      { id: 'Plomería', nombre: 'Plomería', icono: 'fa-faucet-drip' },
+      { id: 'Electricidad', nombre: 'Electricidad', icono: 'fa-bolt' },
+      { id: 'Aire Acondicionado', nombre: 'Aire Acond.', icono: 'fa-snowflake' },
+      { id: 'Gasista', nombre: 'Gasista', icono: 'fa-fire-flame-simple' },
+      { id: 'Fletes', nombre: 'Fletes', icono: 'fa-truck-fast' },
+      { id: 'Albañilería', nombre: 'Albañilería', icono: 'fa-trowel-bricks' }
+    ];
+
+    const PROVEEDORES_INICIALES = [
+      {
+        id: 'prov-1',
+        tipo: 'particular',
+        nombre_comercial: 'Carlos Méndez — Plomería Integral',
+        categoria: 'Plomería',
+        telefono: '5493425112233',
+        ubicacion_texto: 'Candioti',
+        imagen_url: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=400&q=80',
+        estado_dni: 'verificado', // Nunca se expone el número de DNI
+        destacado: true,
+        clics_contacto: 184,
+        calificacion_promedio: 4.9,
+        total_calificaciones: 42,
+        descripcion: 'Reparación de pérdidas de agua, termotanques, bombas presurizadoras, grifería y destapaciones urgentes en el día.',
+        trabajos_realizados: [
+          {
+            tipo_media: 'foto',
+            media_url: 'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=800&q=80',
+            titulo: 'Instalación de grifería monocomando y cañería termofusión',
+            descripcion: 'Renovación completa de cocina en barrio Candioti.'
+          },
+          {
+            tipo_media: 'video',
+            media_url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+            titulo: 'Prueba de presión y control de pérdidas',
+            descripcion: 'Video mostrando la presión final tras el recambio de bomba.'
+          }
+        ],
+        calificaciones: [
+          { nombre_cliente: 'Laura S.', puntaje: 5, comentario: 'Vino en menos de una hora y solucionó una pérdida que otros no encontraban. Súper prolijo.', fecha: 'Hace 2 días' },
+          { nombre_cliente: 'Diego R.', puntaje: 5, comentario: 'Excelente atención y precio claro desde el primer mensaje.', fecha: 'Hace 1 semana' }
+        ]
+      },
+      {
+        id: 'prov-2',
+        tipo: 'empresa',
+        nombre_comercial: 'ClimaTotal Refrigeración SRL',
+        categoria: 'Aire Acondicionado',
+        telefono: '5493425445566',
+        ubicacion_texto: 'Centro',
+        imagen_url: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=400&q=80',
+        estado_dni: 'verificado',
+        destacado: true,
+        clics_contacto: 245,
+        calificacion_promedio: 4.8,
+        total_calificaciones: 67,
+        descripcion: 'Instalación matriculada de equipos Split e Inverter, carga de gas ecológico, limpieza profunda y mantenimiento para hogares y oficinas.',
+        trabajos_realizados: [
+          {
+            tipo_media: 'foto',
+            media_url: 'https://images.unsplash.com/photo-1631545806609-35d4ae440431?auto=format&fit=crop&w=800&q=80',
+            titulo: 'Instalación Split Inverter 4500 frigorías',
+            descripcion: 'Montaje con ménsulas reforzadas y vacío de cañería certificado.'
+          },
+          {
+            tipo_media: 'video',
+            media_url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+            titulo: 'Chequeo de rendimiento y consumo eléctrico',
+            descripcion: 'Medición post-instalación funcionando al 100%.'
+          }
+        ],
+        calificaciones: [
+          { nombre_cliente: 'Mariana V.', puntaje: 5, comentario: 'Dejaron todo impecable, usaron aspiradora mientras perforaban. 10 puntos.', fecha: 'Hace 3 días' }
+        ]
+      },
+      {
+        id: 'prov-3',
+        tipo: 'particular',
+        nombre_comercial: 'Javier Torres — Electricista Matriculado',
+        categoria: 'Electricidad',
+        telefono: '5493425778899',
+        ubicacion_texto: 'Guadalupe',
+        imagen_url: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop&w=400&q=80',
+        estado_dni: 'verificado',
+        destacado: false,
+        clics_contacto: 132,
+        calificacion_promedio: 4.9,
+        total_calificaciones: 31,
+        descripcion: 'Cortocircuitos, cambio de tableros térmicos y disyuntores, cableado completo, colocación de luminarias LED y certificados eléctricos.',
+        trabajos_realizados: [
+          {
+            tipo_media: 'foto',
+            media_url: 'https://images.unsplash.com/photo-1558402529-d2638a7023e9?auto=format&fit=crop&w=800&q=80',
+            titulo: 'Armado de tablero seccional con protecciones',
+            descripcion: 'Actualización de tablero antiguo con térmicas individuales.'
+          }
+        ],
+        calificaciones: [
+          { nombre_cliente: 'Roberto G.', puntaje: 5, comentario: 'Muy responsable y explica todo lo que hace.', fecha: 'Hace 5 días' }
+        ]
+      },
+      {
+        id: 'prov-4',
+        tipo: 'empresa',
+        nombre_comercial: 'Fletes & Mudanzas El Rápido',
+        categoria: 'Fletes',
+        telefono: '5493425990011',
+        ubicacion_texto: 'Norte',
+        imagen_url: 'https://images.unsplash.com/photo-1600518464441-9154a4dea21b?auto=format&fit=crop&w=400&q=80',
+        estado_dni: 'verificado',
+        destacado: true,
+        clics_contacto: 160,
+        calificacion_promedio: 4.7,
+        total_calificaciones: 54,
+        descripcion: 'Fletes urbanos y viajes al interior. Camionetas utilitarias y camiones con peones opcionales, mantas protectoras y puntualidad.',
+        trabajos_realizados: [
+          {
+            tipo_media: 'foto',
+            media_url: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80',
+            titulo: 'Mudanza completa departamento 2 dormitorios',
+            descripcion: 'Traslado con embalaje y cuidado de electrodomésticos.'
+          }
+        ],
+        calificaciones: [
+          { nombre_cliente: 'Sofía P.', puntaje: 5, comentario: 'Llegaron puntuales y cuidaron todos los muebles.', fecha: 'Hace 1 semana' }
+        ]
+      },
+      {
+        id: 'prov-5',
+        tipo: 'particular',
+        nombre_comercial: 'Héctor Paredes — Gasista Matriculado',
+        categoria: 'Gasista',
+        telefono: '5493425223344',
+        ubicacion_texto: 'Centro',
+        imagen_url: 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=400&q=80',
+        estado_dni: 'verificado',
+        destacado: false,
+        clics_contacto: 98,
+        calificacion_promedio: 5.0,
+        total_calificaciones: 24,
+        descripcion: 'Instalación y reparación de calefactores, cocinas, termotanques a gas, detección de fugas y trámites de habilitación ante Litoral Gas.',
+        trabajos_realizados: [
+          {
+            tipo_media: 'foto',
+            media_url: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80',
+            titulo: 'Colocación de calefactor tiro balanceado',
+            descripcion: 'Instalación reglamentaria con prueba de hermeticidad.'
+          }
+        ],
+        calificaciones: [
+          { nombre_cliente: 'Ana M.', puntaje: 5, comentario: 'Excelente profesional, matriculado de verdad.', fecha: 'Hace 2 semanas' }
+        ]
+      },
+      {
+        id: 'prov-6',
+        tipo: 'empresa',
+        nombre_comercial: 'Obras & Reformas Litoral',
+        categoria: 'Albañilería',
+        telefono: '5493425667788',
+        ubicacion_texto: 'Sur',
+        imagen_url: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=400&q=80',
+        estado_dni: 'verificado',
+        destacado: false,
+        clics_contacto: 89,
+        calificacion_promedio: 4.6,
+        total_calificaciones: 19,
+        descripcion: 'Refacciones de baños y cocinas, colocación de porcelanatos, revoques, impermeabilización de techos y ampliaciones.',
+        trabajos_realizados: [
+          {
+            tipo_media: 'foto',
+            media_url: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&q=80',
+            titulo: 'Remodelación integral de baño',
+            descripcion: 'Colocación de revestimiento cerámico y sanitarios nuevos.'
+          }
+        ],
+        calificaciones: [
+          { nombre_cliente: 'Esteban L.', puntaje: 5, comentario: 'Cumplieron con los plazos pactados.', fecha: 'Hace 3 semanas' }
+        ]
+      },
+      {
+        id: 'prov-7',
+        tipo: 'particular',
+        nombre_comercial: 'Lucas Ferreyra — Urgencias Plomería',
+        categoria: 'Plomería',
+        telefono: '5493425334455',
+        ubicacion_texto: 'Norte',
+        imagen_url: 'https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&w=400&q=80',
+        estado_dni: 'sin_verificar',
+        destacado: false,
+        clics_contacto: 47,
+        calificacion_promedio: 4.5,
+        total_calificaciones: 11,
+        descripcion: 'Arreglo de mochilas de inodoro, cambio de cueritos, válvulas, flotantes de tanque de agua y limpieza de tanques.',
+        trabajos_realizados: [
+          {
+            tipo_media: 'foto',
+            media_url: 'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=800&q=80',
+            titulo: 'Cambio de colector y llaves de paso en tanque',
+            descripcion: 'Trabajo realizado en el día.'
+          }
+        ],
+        calificaciones: [
+          { nombre_cliente: 'Camila T.', puntaje: 4, comentario: 'Rápido y económico.', fecha: 'Hace 1 mes' }
+        ]
+      },
+      {
+        id: 'prov-8',
+        tipo: 'empresa',
+        nombre_comercial: 'ElectroServicios 24hs',
+        categoria: 'Electricidad',
+        telefono: '5493425889900',
+        ubicacion_texto: 'Candioti',
+        imagen_url: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=400&q=80',
+        estado_dni: 'verificado',
+        destacado: false,
+        clics_contacto: 115,
+        calificacion_promedio: 4.8,
+        total_calificaciones: 29,
+        descripcion: 'Guardia eléctrica permanente para comercios, consorcios y viviendas particulares. Automatización de bombas y porteros eléctricos.',
+        trabajos_realizados: [
+          {
+            tipo_media: 'foto',
+            media_url: 'https://images.unsplash.com/photo-1558402529-d2638a7023e9?auto=format&fit=crop&w=800&q=80',
+            titulo: 'Tablero trifásico para local comercial',
+            descripcion: 'Instalación completa con balanceo de fases.'
+          }
+        ],
+        calificaciones: [
+          { nombre_cliente: 'Matías B.', puntaje: 5, comentario: 'Nos salvaron un domingo a la noche en el local.', fecha: 'Hace 4 días' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL Y PERSISTENCIA EN LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'guiapro_proveedores_v1';
+    let proveedores = [];
+    let categoriaActiva = 'Todos';
+    let tipoActivo = 'Todos';
+    let proveedorSeleccionadoId = null;
+
+    function cargarDatos() {
+      try {
+        const guardados = localStorage.getItem(STORAGE_KEY);
+        if (guardados) {
+          proveedores = JSON.parse(guardados);
+        } else {
+          proveedores = [...PROVEEDORES_INICIALES];
+          guardarEnStorage();
+        }
+      } catch (e) {
+        proveedores = [...PROVEEDORES_INICIALES];
+      }
+    }
+
+    function guardarEnStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(proveedores));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. RENDERIZADO DE CATEGORÍAS Y TARJETAS
+    // =========================================================================
+    function renderCategorias() {
+      const container = document.getElementById('categoriasContainer');
+      container.innerHTML = CATEGORIAS.map(cat => {
+        const activa = cat.id === categoriaActiva;
+        return `
+          <button
+            onclick="seleccionarCategoria('${cat.id}')"
+            class="shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition cursor-pointer ${
+              activa
+                ? 'bg-brand-600 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }"
+          >
+            <i class="fa-solid ${cat.icono} text-xs"></i>
+            <span>${cat.nombre}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function seleccionarCategoria(catId) {
+      categoriaActiva = catId;
+      renderCategorias();
+      aplicarFiltros();
+    }
+
+    function setTipo(nuevoTipo) {
+      tipoActivo = nuevoTipo;
+      document.querySelectorAll('.tipo-btn').forEach(btn => {
+        if (btn.dataset.tipo === nuevoTipo) {
+          btn.className = 'tipo-btn py-1.5 rounded-lg bg-white text-brand-600 shadow-sm transition cursor-pointer';
+        } else {
+          btn.className = 'tipo-btn py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        }
+      });
+      aplicarFiltros();
+    }
+
+    function limpiarBusqueda() {
+      const input = document.getElementById('searchInput');
+      input.value = '';
+      aplicarFiltros();
+      input.focus();
+    }
+
+    function resetFiltros() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filtroUbicacion').value = 'Todas';
+      document.getElementById('ordenarPor').value = 'mas_elegidos';
+      categoriaActiva = 'Todos';
+      setTipo('Todos');
+      renderCategorias();
+      aplicarFiltros();
+    }
+
+    function aplicarFiltros() {
+      const texto = document.getElementById('searchInput').value.trim().toLowerCase();
+      const ubicacion = document.getElementById('filtroUbicacion').value;
+      const orden = document.getElementById('ordenarPor').value;
+
+      // Mostrar u ocultar botón X en buscador
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', texto.length === 0);
+
+      // Mostrar botón "Limpiar filtros" si hay algún filtro aplicado
+      const hayFiltros = texto.length > 0 || categoriaActiva !== 'Todos' || tipoActivo !== 'Todos' || ubicacion !== 'Todas';
+      document.getElementById('resetBtn').classList.toggle('hidden', !hayFiltros);
+
+      // Filtrado
+      let filtrados = proveedores.filter(p => {
+        const coincideCategoria = categoriaActiva === 'Todos' || p.categoria === categoriaActiva;
+        const coincideTipo = tipoActivo === 'Todos' || p.tipo === tipoActivo;
+        const coincideUbicacion = ubicacion === 'Todas' || p.ubicacion_texto.toLowerCase().includes(ubicacion.toLowerCase());
+        const coincideTexto =
+          texto === '' ||
+          p.nombre_comercial.toLowerCase().includes(texto) ||
+          p.categoria.toLowerCase().includes(texto) ||
+          p.descripcion.toLowerCase().includes(texto) ||
+          p.ubicacion_texto.toLowerCase().includes(texto);
+
+        return coincideCategoria && coincideTipo && coincideUbicacion && coincideTexto;
+      });
+
+      // Ordenamiento estilo Mercado Libre
+      filtrados.sort((a, b) => {
+        if (orden === 'mejor_calificacion') {
+          return b.calificacion_promedio - a.calificacion_promedio || b.total_calificaciones - a.total_calificaciones;
+        }
+        if (orden === 'dni_verificado') {
+          const verifA = a.estado_dni === 'verificado' ? 1 : 0;
+          const verifB = b.estado_dni === 'verificado' ? 1 : 0;
+          return verifB - verifA || b.calificacion_promedio - a.calificacion_promedio;
+        }
+        // Default: 'mas_elegidos' (Destacados + Verificados + Clics contacto + Calificación)
+        const destA = a.destacado ? 1 : 0;
+        const destB = b.destacado ? 1 : 0;
+        if (destB !== destA) return destB - destA;
+        return b.clics_contacto - a.clics_contacto || b.calificacion_promedio - a.calificacion_promedio;
+      });
+
+      renderLista(filtrados);
+    }
+
+    function renderLista(lista) {
+      const container = document.getElementById('listaProveedores');
+      const emptyState = document.getElementById('emptyState');
+      document.getElementById('resultadosCount').textContent = lista.length;
+
+      if (lista.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      container.innerHTML = lista.map(p => {
+        const esEmpresa = p.tipo === 'empresa';
+        const tieneDniVerificado = p.estado_dni === 'verificado';
+        const totalMedia = (p.trabajos_realizados || []).length;
+        const tieneVideo = (p.trabajos_realizados || []).some(t => t.tipo_media === 'video');
+
+        return `
+          <article class="bg-white rounded-2xl border ${p.destacado ? 'border-amber-300/90 ring-1 ring-amber-200/60' : 'border-slate-200/90'} shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between">
+            <!-- Parte superior clickable para abrir ficha -->
+            <div onclick="abrirModalDetalle('${p.id}')" class="p-3.5 sm:p-4 cursor-pointer">
+              <div class="flex gap-3.5">
+                <!-- Imagen principal única -->
+                <div class="relative shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
+                  <img
+                    src="${p.imagen_url}"
+                    alt="${p.nombre_comercial}"
+                    onerror="this.src='https://placehold.co/200x200/e2e8f0/475569?text=GuíaPro'"
+                    class="w-full h-full object-cover"
+                  />
+                  ${p.destacado ? `
+                    <span class="absolute top-1 left-1 bg-amber-400 text-slate-900 text-[9px] font-extrabold uppercase tracking-wide px-1.5 py-0.5 rounded-md shadow-xs">
+                      Destacado
+                    </span>
+                  ` : ''}
+                </div>
+
+                <!-- Datos principales -->
+                <div class="min-w-0 flex-1">
+                  <!-- Badges superiores: Tipo + DNI Verificado -->
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                      esEmpresa ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'
+                    }">
+                      <i class="fa-solid ${esEmpresa ? 'fa-building' : 'fa-user'} mr-0.5"></i>
+                      ${esEmpresa ? 'Empresa' : 'Particular'}
+                    </span>
+
+                    ${tieneDniVerificado ? `
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 flex items-center gap-1">
+                        <i class="fa-solid fa-circle-check text-emerald-600"></i> DNI Verificado
+                      </span>
+                    ` : ''}
+                  </div>
+
+                  <!-- Nombre comercial -->
+                  <h2 class="font-bold text-slate-900 text-sm sm:text-base leading-snug line-clamp-1 mb-1">
+                    ${p.nombre_comercial}
+                  </h2>
+
+                  <!-- Rubro y Ubicación -->
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mb-1.5">
+                    <span class="font-semibold text-brand-600">${p.categoria}</span>
+                    <span class="flex items-center gap-1">
+                      <i class="fa-solid fa-location-dot text-slate-400"></i> ${p.ubicacion_texto}
+                    </span>
+                  </div>
+
+                  <!-- Calificación + Contador de contactos -->
+                  <div class="flex items-center gap-2.5 text-xs">
+                    <span class="inline-flex items-center gap-1 font-bold text-slate-800">
+                      <i class="fa-solid fa-star text-amber-400"></i>
+                      ${Number(p.calificacion_promedio).toFixed(1)}
+                      <span class="font-normal text-slate-400">(${p.total_calificaciones})</span>
+                    </span>
+                    <span class="text-slate-300">•</span>
+                    <span class="text-slate-500 font-medium">
+                      +${p.clics_contacto} consultas
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Descripción corta -->
+              <p class="text-xs text-slate-600 line-clamp-2 mt-2.5 leading-relaxed">
+                ${p.descripcion}
+              </p>
+            </div>
+
+            <!-- Barra de acciones inferiores: Cero fricción -->
+            <div class="px-3.5 sm:px-4 pb-3.5 pt-2 border-t border-slate-100 flex items-center gap-2 bg-slate-50/60">
+              <button
+                onclick="abrirModalDetalle('${p.id}')"
+                class="flex-1 bg-white hover:bg-slate-100 active:scale-[0.98] text-slate-700 border border-slate-200 font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <i class="fa-solid ${tieneVideo ? 'fa-photo-film text-brand-500' : 'fa-images text-slate-500'}"></i>
+                <span>Ver trabajos (${totalMedia})</span>
+              </button>
+
+              <button
+                onclick="contactarWhatsapp(event, '${p.id}')"
+                class="flex-1 bg-whatsapp hover:bg-whatsappDark active:scale-[0.98] text-white font-bold text-xs sm:text-sm py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <i class="fa-brands fa-whatsapp text-base"></i>
+                <span>WhatsApp</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. CONTACTO DIRECTO WHATSAPP + INCREMENTO DE CONTADOR EN VIVO
+    // =========================================================================
+    function contactarWhatsapp(event, proveedorId) {
+      if (event) event.stopPropagation();
+      const idx = proveedores.findIndex(p => p.id === proveedorId);
+      if (idx === -1) return;
+
+      proveedores[idx].clics_contacto += 1;
+      guardarEnStorage();
+      aplicarFiltros();
+
+      // Si el modal de detalle está abierto para este proveedor, actualizarlo
+      if (proveedorSeleccionadoId === proveedorId) {
+        abrirModalDetalle(proveedorId);
+      }
+
+      const prov = proveedores[idx];
+      const mensaje = encodeURIComponent(
+        `Hola ${prov.nombre_comercial}, te encontré en GuíaPro (${prov.categoria}) y quería consultarte por un trabajo.`
+      );
+      const telLimpio = prov.telefono.replace(/\D/g, '');
+      const url = `https://wa.me/${telLimpio}?text=${mensaje}`;
+
+      mostrarToast(`Abriendo WhatsApp con ${prov.nombre_comercial}...`);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    // =========================================================================
+    // 5. MODAL DE FICHA DETALLADA (FOTOS, VIDEOS Y CALIFICACIONES EN VIVO)
+    // =========================================================================
+    function abrirModalDetalle(proveedorId) {
+      const p = proveedores.find(item => item.id === proveedorId);
+      if (!p) return;
+
+      proveedorSeleccionadoId = proveedorId;
+      document.getElementById('detalleRubroBadge').textContent = `${p.categoria} • ${p.ubicacion_texto}`;
+
+      const tieneDniVerificado = p.estado_dni === 'verificado';
+      const esEmpresa = p.tipo === 'empresa';
+
+      const trabajosHtml = (p.trabajos_realizados && p.trabajos_realizados.length > 0)
+        ? p.trabajos_realizados.map(t => `
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden">
+              ${t.tipo_media === 'video' ? `
+                <div class="relative bg-black">
+                  <video
+                    controls
+                    playsinline
+                    preload="metadata"
+                    class="w-full max-h-64 object-contain mx-auto"
+                    src="${t.media_url}"
+                  ></video>
+                  <span class="absolute top-2.5 left-2.5 bg-slate-900/80 text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded-md">
+                    <i class="fa-solid fa-video mr-1 text-amber-400"></i> Video real
+                  </span>
+                </div>
+              ` : `
+                <div class="relative">
+                  <img
+                    src="${t.media_url}"
+                    alt="${t.titulo || 'Trabajo realizado'}"
+                    onerror="this.src='https://placehold.co/600x400/e2e8f0/475569?text=Trabajo+Realizado'"
+                    class="w-full h-52 sm:h-60 object-cover"
+                  />
+                  <span class="absolute top-2.5 left-2.5 bg-slate-900/75 text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded-md">
+                    <i class="fa-solid fa-camera mr-1"></i> Foto
+                  </span>
+                </div>
+              `}
+              <div class="p-3">
+                <h4 class="font-bold text-slate-800 text-sm">${t.titulo || 'Trabajo realizado'}</h4>
+                ${t.descripcion ? `<p class="text-xs text-slate-500 mt-0.5">${t.descripcion}</p>` : ''}
+              </div>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-slate-400 bg-slate-50 p-4 rounded-xl text-center">Este profesional aún no cargó fotos o videos de trabajos.</p>`;
+
+      const resenasHtml = (p.calificaciones && p.calificaciones.length > 0)
+        ? p.calificaciones.map(r => `
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-xs text-slate-800">${r.nombre_cliente}</span>
+                <span class="text-xs text-amber-500 font-bold">
+                  ${'★'.repeat(r.puntaje)}${'☆'.repeat(5 - r.puntaje)}
+                </span>
+              </div>
+              <p class="text-xs text-slate-600">${r.comentario}</p>
+              <span class="block text-[10px] text-slate-400 mt-1">${r.fecha || 'Reciente'}</span>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-slate-400">Todavía no hay reseñas escritas. ¡Sé el primero en calificar!</p>`;
+
+      document.getElementById('detalleContenido').innerHTML = `
+        <!-- Cabecera del perfil -->
+        <div class="flex items-start gap-4">
+          <img
+            src="${p.imagen_url}"
+            alt="${p.nombre_comercial}"
+            onerror="this.src='https://placehold.co/200x200/e2e8f0/475569?text=GuíaPro'"
+            class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border border-slate-200 shrink-0"
+          />
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${
+                esEmpresa ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'
+              }">
+                ${esEmpresa ? 'Empresa' : 'Particular'}
+              </span>
+              ${tieneDniVerificado ? `
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                  <i class="fa-solid fa-circle-check text-emerald-600"></i> DNI Verificado
+                </span>
+              ` : `
+                <span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">
+                  Verificación pendiente
+                </span>
+              `}
+            </div>
+
+            <h2 class="font-extrabold text-lg sm:text-xl text-slate-900 leading-tight mb-1">${p.nombre_comercial}</h2>
+
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+              <span class="font-bold text-slate-900 flex items-center gap-1">
+                <i class="fa-solid fa-star text-amber-400"></i> ${Number(p.calificacion_promedio).toFixed(1)} (${p.total_calificaciones} opiniones)
+              </span>
+              <span>•</span>
+              <span class="font-medium text-brand-600">+${p.clics_contacto} consultas</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Descripción -->
+        <p class="text-sm text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+          ${p.descripcion}
+        </p>
+
+        <!-- Datos de contacto rápido -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            onclick="contactarWhatsapp(event, '${p.id}')"
+            class="w-full bg-whatsapp hover:bg-whatsappDark text-white font-bold py-3 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <i class="fa-brands fa-whatsapp text-lg"></i>
+            <span>Escribir por WhatsApp</span>
+          </button>
+
+          <div class="flex items-center justify-between bg-slate-100 px-3.5 py-2.5 rounded-xl">
+            <div class="text-xs">
+              <span class="block text-slate-400 font-medium">Teléfono directo</span>
+              <span class="font-bold text-slate-800">+${p.telefono}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="copiarTelefono('${p.telefono}')" class="p-2 rounded-lg bg-white hover:bg-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition cursor-pointer" title="Copiar número">
+                <i class="fa-regular fa-copy"></i>
+              </button>
+              <a href="tel:+${p.telefono}" class="p-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-2xs transition" title="Llamar">
+                <i class="fa-solid fa-phone"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Galería de Trabajos Realizados (Fotos y Videos) -->
+        <div>
+          <h3 class="font-bold text-slate-900 text-base mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-photo-film text-brand-600"></i>
+            <span>Trabajos realizados (${(p.trabajos_realizados || []).length})</span>
+          </h3>
+          <div class="grid grid-cols-1 gap-3">
+            ${trabajosHtml}
+          </div>
+        </div>
+
+        <!-- Reseñas + Mini formulario para calificar -->
+        <div class="border-t border-slate-200 pt-5">
+          <h3 class="font-bold text-slate-900 text-base mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-star text-amber-400"></i>
+            <span>Calificaciones de clientes</span>
+          </h3>
+
+          <div class="space-y-2.5 mb-4">
+            ${resenasHtml}
+          </div>
+
+          <!-- Formulario para dejar nueva calificación -->
+          <form onsubmit="agregarCalificacion(event, '${p.id}')" class="bg-brand-50/70 border border-brand-100 rounded-2xl p-3.5 space-y-2.5">
+            <p class="text-xs font-bold text-brand-900">¿Contrataste a ${p.nombre_comercial}? Dejá tu opinión:</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input
+                id="califNombre"
+                type="text"
+                required
+                placeholder="Tu nombre (ej. Juan P.)"
+                class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+              <select
+                id="califPuntaje"
+                class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              >
+                <option value="5">★★★★★ (5 - Excelente)</option>
+                <option value="4">★★★★☆ (4 - Muy bueno)</option>
+                <option value="3">★★★☆☆ (3 - Cumplió)</option>
+                <option value="2">★★☆☆☆ (2 - Regular)</option>
+                <option value="1">★☆☆☆☆ (1 - Malo)</option>
+              </select>
+            </div>
+            <div class="flex gap-2">
+              <input
+                id="califComentario"
+                type="text"
+                required
+                placeholder="Contá brevemente cómo fue el trabajo..."
+                class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+              <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
+                Enviar
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+
+      document.getElementById('modalDetalle').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function cerrarModalDetalle() {
+      proveedorSeleccionadoId = null;
+      document.getElementById('modalDetalle').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function agregarCalificacion(event, proveedorId) {
+      event.preventDefault();
+      const idx = proveedores.findIndex(p => p.id === proveedorId);
+      if (idx === -1) return;
+
+      const nombre = document.getElementById('califNombre').value.trim();
+      const puntaje = parseInt(document.getElementById('califPuntaje').value, 10);
+      const comentario = document.getElementById('califComentario').value.trim();
+
+      if (!nombre || !comentario) return;
+
+      const prov = proveedores[idx];
+      prov.calificaciones = prov.calificaciones || [];
+      prov.calificaciones.unshift({
+        nombre_cliente: nombre,
+        puntaje,
+        comentario,
+        fecha: 'Recién'
+      });
+
+      // Recalcular promedio en vivo (igual que el trigger SQL)
+      const total = prov.calificaciones.length;
+      const suma = prov.calificaciones.reduce((acc, item) => acc + item.puntaje, 0);
+      prov.total_calificaciones = total;
+      prov.calificacion_promedio = Number((suma / total).toFixed(1));
+
+      guardarEnStorage();
+      aplicarFiltros();
+      abrirModalDetalle(proveedorId);
+      mostrarToast('¡Gracias! Tu calificación actualizó el promedio.');
+    }
+
+    function copiarTelefono(telefono) {
+      const tempInput = document.createElement('input');
+      tempInput.value = '+' + telefono;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      mostrarToast('Teléfono copiado al portapapeles');
+    }
+
+    // =========================================================================
+    // 6. ALTA DE NUEVO PROVEEDOR ("+ PUBLICARME")
+    // =========================================================================
+    function abrirModalRegistro() {
+      document.getElementById('modalRegistro').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function cerrarModalRegistro() {
+      document.getElementById('modalRegistro').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function guardarNuevoProveedor(event) {
+      event.preventDefault();
+
+      const tipo = document.querySelector('input[name="regTipo"]:checked').value;
+      const nombre = document.getElementById('regNombre').value.trim();
+      const categoria = document.getElementById('regCategoria').value;
+      const ubicacion = document.getElementById('regUbicacion').value;
+      const telefono = document.getElementById('regTelefono').value.replace(/\D/g, '');
+      const dni = document.getElementById('regDni').value.trim();
+      const descripcion = document.getElementById('regDescripcion').value.trim();
+      const imagenUrlInput = document.getElementById('regImagen').value.trim();
+
+      const trabajoTipo = document.getElementById('regTrabajoTipo').value;
+      const trabajoTitulo = document.getElementById('regTrabajoTitulo').value.trim();
+      const trabajoUrl = document.getElementById('regTrabajoUrl').value.trim();
+
+      const imagenDefault = tipo === 'empresa'
+        ? 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=400&q=80'
+        : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80';
+
+      const trabajos = [];
+      if (trabajoUrl) {
+        trabajos.push({
+          tipo_media: trabajoTipo,
+          media_url: trabajoUrl,
+          titulo: trabajoTitulo || 'Trabajo realizado',
+          descripcion: 'Cargado desde el alta de perfil.'
+        });
+      }
+
+      const nuevoProveedor = {
+        id: 'prov-' + Date.now(),
+        tipo,
+        nombre_comercial: nombre,
+        categoria,
+        telefono: telefono || '5493425000000',
+        ubicacion_texto: ubicacion,
+        imagen_url: imagenUrlInput || imagenDefault,
+        estado_dni: dni.length >= 7 ? 'verificado' : 'sin_verificar',
+        destacado: false,
+        clics_contacto: 1,
+        calificacion_promedio: 5.0,
+        total_calificaciones: 1,
+        descripcion,
+        trabajos_realizados: trabajos,
+        calificaciones: [
+          {
+            nombre_cliente: 'Equipo GuíaPro',
+            puntaje: 5,
+            comentario: 'Perfil dado de alta y activo en la guía.',
+            fecha: 'Hoy'
+          }
+        ]
+      };
+
+      proveedores.unshift(nuevoProveedor);
+      guardarEnStorage();
+
+      document.getElementById('formRegistro').reset();
+      cerrarModalRegistro();
+      resetFiltros();
+      mostrarToast(`¡Listo! "${nombre}" ya aparece en la guía.`);
+    }
+
+    // =========================================================================
+    // 7. UTILIDADES (TOAST Y CERRAR MODALES CON ESCAPE / CLIC FUERA)
+    // =========================================================================
+    let toastTimeout;
+    function mostrarToast(mensaje) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = mensaje;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    // Cerrar modales al hacer clic en el fondo oscuro
+    document.getElementById('modalDetalle').addEventListener('click', (e) => {
+      if (e.target.id === 'modalDetalle') cerrarModalDetalle();
+    });
+    document.getElementById('modalRegistro').addEventListener('click', (e) => {
+      if (e.target.id === 'modalRegistro') cerrarModalRegistro();
+    });
+
+    // Inicialización al cargar la página
+    window.addEventListener('DOMContentLoaded', () => {
+      cargarDatos();
+      renderCategorias();
+      aplicarFiltros();
+    });
+  </script>
+
+  <style>
+    /* Ocultar barra de scroll horizontal en pills manteniendo funcionalidad táctil */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</body>
+</html>
